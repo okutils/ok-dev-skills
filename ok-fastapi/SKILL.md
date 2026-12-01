@@ -7,13 +7,13 @@ description: 在编写、修改、重构或审查 FastAPI 应用与接口时使�
 
 - 按业务领域划分包（如 `users/`、`orders/`），每个领域按需包含 `router.py`、`schemas.py`、`service.py`、`dependencies.py`、`exceptions.py`；跨领域共享的基础设施放在 `core/` 或根模块。
 - 使用应用工厂 `create_app()` 创建 `FastAPI` 实例；连接池、`httpx.AsyncClient` 等共享资源在 `lifespan`（`@asynccontextmanager`）中初始化与释放，挂载到 `app.state` 并通过依赖函数读取。
-- 配置通过 `pydantic-settings` 的 `BaseSettings` 加载与校验，使用 `SettingsConfigDict` 声明配置源。
+- 配置通过 `pydantic-settings` 的 `BaseSettings` 加载与校验，使用 `SettingsConfigDict` 配置环境变量前缀、`env_file` 等内置项；接入 TOML/YAML 等文件源、自定义配置源或调整优先级时，重写 `settings_customise_sources()`。
 
 ## 路由与异步边界
 
 - 使用异步库的路由和依赖定义为 `async def`；包含同步阻塞 I/O 的路由和依赖定义为 `def`（由 FastAPI 在线程池中执行），或在 `async def` 中通过 `asyncio.to_thread` 执行。CPU 密集型计算交给独立进程或任务队列。
 - 路由函数只负责接收参数、调用 `service` 并返回结果；业务逻辑与跨模块调用放在 `service.py`。
-- 路径、查询、请求头、Cookie 等参数统一使用 `Annotated[T, Path(...)]`、`Annotated[T, Query(...)]` 声明约束。
+- 路径、查询、请求头、Cookie 参数分别使用 `Annotated` 搭配 `Path(...)`、`Query(...)`、`Header(...)`、`Cookie(...)` 声明来源与约束。
 
 ## 数据模型（Pydantic v2）
 

@@ -3,22 +3,18 @@ name: ok-python
 description: 在编写、修改、重构或审查 Python 代码时使用，遵循统一的命名、代码组织、类型注解、错误处理及并发约定。
 ---
 
-## 基础
-
-- 按项目最低支持的 Python 版本选择语法和标准库 API。
-- 公共 API 的 docstring 说明用途、参数、返回值及承诺抛出的异常，并测试异常契约。
-
 ## 命名
 
 - 变量和参数使用完整含义的名称，推导式与 lambda 同样适用，如 `[user.name for user in users]`；基类以 `Base` 开头。
-- 模块内部使用的函数、类、变量及未使用的参数使用 `_` 前缀，如 `_parse_header`、`_request`。
+- 未使用的参数保留名称并添加 `_` 前缀，如 `_request`。
 - 布尔变量、参数、属性和判断函数使用正向的 `is`、`has`、`can`、`should`、`will` 前缀，如 `is_ready`、`has_items`；重写已有接口时沿用原名称。
 - 常量定义在模块级，使用 UPPER_SNAKE_CASE。
 - 外部协议使用数值时长时，名称包含单位，如 `interval_millis`。
 
 ## 代码组织
 
-- 导入固定分为标准库、其他所有包两组，组间留空行；统一使用绝对导入。
+- 导入固定分为标准库、其他所有包两组，组间留空行。
+- 相对导入仅用于同一级或下一级目录；访问上级目录使用绝对导入。目标已由包的 `__init__.py` 导出时直接从该包导入，如从 `famvc.base` 导入已导出的 `BaseEntity`，使用 `from famvc.base import BaseEntity`。
 - 一个模块只负责一个主要职责；高度相关的类可放在一起。
 - 公共函数和方法优先，其余按大致调用顺序排列，工具函数放在文件末尾。
 - 布尔参数和含义不明显的可选参数使用仅关键字参数，如 `def connect(host: str, *, is_local: bool = False)`。
@@ -28,10 +24,9 @@ description: 在编写、修改、重构或审查 Python 代码时使用，遵�
 - 公共函数、方法明确写出参数和返回值类型；内部局部变量依赖推断。
 - 函数类型的参数或返回值先命名，如 `Callback = Callable[[str], None]`。
 - 固定结构的数据使用 `dataclass`；外部输入在接入处校验，校验后的字典结构使用 `TypedDict`；接口约束使用 `Protocol`。
-- 可变默认值使用 `None` 或 `field(default_factory=list)`。
 - 保存传入的列表、字典或返回内部集合时使用副本，或返回 `tuple`、`frozenset` 等不可变容器；嵌套可变数据按隔离需求复制。
 - 可变状态和可替换依赖通过构造函数传入，如注入时钟函数。
-- `None` 表示明确设为空值，未提供的值使用哨兵对象区分；查找不到结果时返回 `None`。
+- `None` 表示明确设为空值，未提供的值使用哨兵对象区分。
 
 ```python
 # Python 3.10+
@@ -108,19 +103,16 @@ def render(state: LoadState) -> str:
 
 ## 控制流与错误处理
 
-- 分支使用提前返回或 `match`；改写 `for...else`、`try...else` 时保留循环退出条件和异常捕获范围。
+- 分支使用提前返回或 `match`。
 - 转换异常时使用 `raise ... from error` 补充出错操作，如 `raise ConfigError("read config") from error`；日志由最终处理错误的代码记录一次。
-- 只捕获本层需要恢复、转换或报告的具体异常，其余让其向调用方传播；兜底结果应符合业务语义。
 - 模块内的自定义异常继承同一个基类。
-- 文件、连接、锁等资源使用 `with` 或 `async with` 管理。
-- 模块导入时不产生副作用；启动、运行及清理放在 `main()` 中，`sys.exit` 只在入口调用一次。
+- 对外承诺抛出的异常写入公共 API 文档并测试。
+- 启动、运行及清理放在 `main()` 中，`sys.exit` 只在入口调用一次。
 
 ## 并发
 
-- 一项失败就应取消其余任务时，用 `asyncio.TaskGroup`（Python 3.11+），在组外按需处理异常组；各项独立执行并逐项处理成败时，用 `asyncio.gather(..., return_exceptions=True)`。
-- 批量并发任务使用 `asyncio.Semaphore` 等方式限制同时执行的数量。
-- 后台任务由调用方显式启动，持有任务引用并处理异常；通过 `close()` 或 `aclose()` 取消并等待任务退出。协程在 `finally` 中清理，捕获 `CancelledError` 后继续传播。
-- 协程中的同步阻塞 I/O 通过 `asyncio.to_thread`（Python 3.9+）执行。
+- 一项失败就应取消其余任务时，用 `asyncio.TaskGroup`（Python 3.11+）；各项独立执行并逐项处理成败时，用 `asyncio.gather(..., return_exceptions=True)`。
+- 后台任务由调用方显式启动，持有任务引用并处理异常；停止时调用 `task.cancel()` 请求取消并 `await task` 等待退出。
 
 ## 字符串
 
