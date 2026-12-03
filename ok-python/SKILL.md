@@ -106,7 +106,6 @@ def render(state: LoadState) -> str:
 - 分支使用提前返回或 `match`。
 - 转换异常时使用 `raise ... from error` 补充出错操作，如 `raise ConfigError("read config") from error`；日志由最终处理错误的代码记录一次。
 - 模块内的自定义异常继承同一个基类。
-- 对外承诺抛出的异常写入公共 API 文档并测试。
 - 启动、运行及清理放在 `main()` 中，`sys.exit` 只在入口调用一次。
 
 ## 并发
