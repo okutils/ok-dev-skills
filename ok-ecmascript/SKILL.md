@@ -97,13 +97,16 @@ export const USER_STATUS_LABELS = {
 
 ## 循环
 
-顺序执行、提前退出或包含多步操作时，优先使用 `for...of`。数组转换使用 `map`，筛选使用 `filter`，查找使用 `find`，条件判断使用 `some` 或 `every`。异步迭代器使用 `for await...of`。
+- 顺序执行、提前退出或包含多步操作时，优先使用 `for...of`；数组转换使用 `map`，筛选使用 `filter`，查找使用 `find`，条件判断使用 `some` 或 `every`；异步迭代器使用 `for await...of`。
+- 不需要原地修改数组时，优先使用不可变方法 `toSorted`、`toReversed`、`toSpliced`（目标环境不支持时先浅拷贝 `[...items]` 再操作）。
+- 循环、筛选或映射中需要重复判断成员存在性或按键关联数据时，预先构建 `Set` 或 `Map` 进行查找。
 
 ## 异步
 
 - 异步调用使用 `await` 等待结果，或返回 Promise 交给调用方处理。`void` 只表示忽略返回值，错误仍需处理。
 - async 函数返回 Promise 时使用 `return await`。
-- 依次执行任务使用 `for...of`；并行任务需要全部成功时使用 `Promise.all`；需要收集每项任务的成功或失败结果时使用 `Promise.allSettled`；需要限制同时执行的任务数时，限制并发数量。
+- 先执行低开销的同步条件判断与提前返回，仅在需要结果的分支中发起异步调用并 `await`。
+- 依次执行任务使用 `for...of`；互不依赖的异步任务尽早启动，需要全部成功时使用 `Promise.all`，需要收集每项任务的成功或失败结果时使用 `Promise.allSettled`；需要限制同时执行的任务数时，限制并发数量。
 
 ## 错误处理
 
